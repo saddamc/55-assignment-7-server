@@ -14,7 +14,7 @@ app.use(express.json()); // Parse incoming JSON requests
 
 app.use(
   cors({
-    origin: "http://localhost:3000",
+    origin: ["http://localhost:3000", "https://client-smoky-mu.vercel.app"],
     credentials: true,
   })
 );

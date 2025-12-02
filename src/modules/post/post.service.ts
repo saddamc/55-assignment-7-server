@@ -1,10 +1,57 @@
 import { Post, Prisma } from "@prisma/client";
 import { prisma } from "../../config/db";
 
-const createPost = async (payload: Prisma.PostCreateInput): Promise<Post> => {
-    const result = await prisma.post.create({
-        data: payload,
-        include: {
+// const createPost = async (payload: Prisma.PostCreateInput): Promise<Post> => {
+
+//     const result = await prisma.post.create({
+//         data: payload,
+//         include: {
+//             author: {
+//                 select: {
+//                     id: true,
+//                     name: true,
+//                     email: true
+//                 }
+//             }
+//         }
+//     })
+
+//     return result;
+// }
+
+const createPost = async (payload: any) => {
+  // check duplicate title
+  const existingTitle = await prisma.post.findFirst({
+    where: { title: payload.title },
+  });
+
+  if (existingTitle) {
+    throw new Error("A tour with this title already exists.");
+  }
+
+  // base slug
+  const baseSlug = payload.title.toLowerCase().split(" ").join("-");
+  let slug = baseSlug;
+
+  let counter = 1;
+
+  // Check slug duplicates
+  while (true) {
+    const existingSlug = await prisma.post.findUnique({
+      where: { slug },
+    });
+
+    if (!existingSlug) break; // slug is available
+
+    slug = `${baseSlug}-${counter}`;
+    counter++;
+  }
+
+  payload.slug = slug;
+
+  const tour = await prisma.post.create({
+      data: payload,
+      include: {
             author: {
                 select: {
                     id: true,
@@ -13,10 +60,10 @@ const createPost = async (payload: Prisma.PostCreateInput): Promise<Post> => {
                 }
             }
         }
-    })
+  });
 
-    return result;
-}
+  return tour;
+};
 
 const getAllPosts = async ({
     page = 1, limit = 10, search, isFeatured, tags
